@@ -20,12 +20,14 @@ import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 
 import org.jboss.elemento.router.PlaceManager;
+import org.jboss.hal.op.observability.ObservabilityPage;
 import org.jboss.hal.resources.Identifiers;
 import org.jboss.hal.resources.OuiaIds;
 import org.patternfly.component.navigation.Navigation;
 import org.patternfly.component.navigation.NavigationType.Horizontal;
 
 import static org.jboss.hal.op.ConsoleMessages.consoleMsg;
+import static org.jboss.hal.op.observability.ObservabilityMessages.observabilityMsg;
 import static org.patternfly.component.navigation.NavigationItem.navigationItem;
 
 /** CDI producer for the primary horizontal {@link Navigation} component used in the masthead. */
@@ -47,6 +49,8 @@ public class NavigationProducer {
                         .ouiaId(OuiaIds.NAV_CONFIGURATION))
                 .addItem(navigationItem(Identifiers.NAV_RUNTIME, consoleMsg().navRuntime(), placeManager.href(Identifiers.NAV_RUNTIME))
                         .ouiaId(OuiaIds.NAV_RUNTIME))
+                .addItem(navigationItem(ObservabilityPage.PATH, observabilityMsg().observability(),
+                        placeManager.href(ObservabilityPage.PATH)).ouiaId("nav-observability"))
                 .addItem(navigationItem(Identifiers.NAV_TASKS, consoleMsg().navTasks(), placeManager.href(Identifiers.NAV_TASKS))
                         .ouiaId(OuiaIds.NAV_TASKS))
                 .addItem(navigationItem(Identifiers.NAV_MODEL_BROWSER, consoleMsg().navModelBrowser(), placeManager.href(Identifiers.NAV_MODEL_BROWSER))
