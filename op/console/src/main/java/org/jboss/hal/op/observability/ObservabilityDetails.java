@@ -215,12 +215,13 @@ final class ObservabilityDetails {
         return number(value) + (label.isEmpty() ? "" : " " + label);
     }
 
-    /** Omits count units that are already conveyed by the meter name. */
+    /** Removes brace-delimited annotations while preserving the measured unit. */
     static String displayUnit(String unit) {
-        return switch (unit) {
-            case "{class}", "{cpu}" -> "";
-            default -> unit;
-        };
+        if (unit.indexOf('{') < 0) {
+            return unit;
+        }
+        String label = unit.replaceAll("\\{[^{}]*\\}", "").trim();
+        return label.startsWith("/") ? "1" + label : label;
     }
 
     /** Formats telemetry without rounding very small, nonzero readings away. */

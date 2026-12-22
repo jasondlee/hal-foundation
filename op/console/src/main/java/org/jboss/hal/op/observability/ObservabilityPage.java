@@ -81,8 +81,8 @@ public class ObservabilityPage implements Page {
     private static final String TIMESTAMP = "timestamp";
     private static final String TRACE_ID = "trace-id";
     private static final String ATTRIBUTES = "attributes";
-    private static final int MAX_CARDS = 24;
-    private static final int MAX_SAMPLES = 500;
+    private static final int MAX_METRIC_SAMPLES = 8192;
+    private static final int MAX_TRACE_SAMPLES = 500;
     private static final int INTERVAL_MS = 5000;
 
     private final Dispatcher dispatcher;
@@ -261,7 +261,7 @@ public class ObservabilityPage implements Page {
     private void read(int token, String signal, HTMLElement status, Consumer<ModelNode> onResult, Runnable onFailure) {
         Operation.Builder operation = new Operation.Builder(
                 AddressTemplate.ofTrusted("/subsystem=local-observability").resolve(), "read-telemetry")
-                .param("signal", signal).param("limit", MAX_SAMPLES);
+                .param("signal", signal).param("limit", METRICS.equals(signal) ? MAX_METRIC_SAMPLES : MAX_TRACE_SAMPLES);
         if (!scope.value.isEmpty()) {
             operation.param("deployment", scope.value);
         }
@@ -321,13 +321,11 @@ public class ObservabilityPage implements Page {
         if (visible.isEmpty()) {
             metricBody.appendChild(div().text(observabilityMsg().noMetrics()).element());
         } else {
-            if (visible.size() > MAX_CARDS) {
-                metricBody.appendChild(div().text(observabilityMsg().metricLimit(MAX_CARDS)).element());
-            }
-            HTMLElement grid = div().style("display", "grid").style("gap", "var(--pf-t--global--spacer--md)")
-                    .style("grid-template-columns", "repeat(auto-fill, minmax(min(100%, 18rem), 1fr))").element();
-            visible.stream().limit(MAX_CARDS)
-                    .forEach(series -> grid.appendChild(ObservabilityMeters.card(series, meters.values(), this::openDetails)));
+            String gap = "var(--pf-t--global--spacer--md)";
+            String minimum = "min(100%, max(18rem, calc((100% - 3 * " + gap + ") / 4)))";
+            HTMLElement grid = div().style("display", "grid").style("gap", gap)
+                    .style("grid-template-columns", "repeat(auto-fill, minmax(" + minimum + ", 1fr))").element();
+            visible.forEach(series -> grid.appendChild(ObservabilityMeters.card(series, meters.values(), this::openDetails)));
             metricBody.appendChild(grid);
         }
     }

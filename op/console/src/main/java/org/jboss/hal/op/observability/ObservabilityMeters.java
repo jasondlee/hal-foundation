@@ -119,6 +119,7 @@ final class ObservabilityMeters {
                 .style("--pf-v6-c-button--m-link--Color", "var(" + TEXT + ")")
                 .style("overflow-wrap", "anywhere").style("padding", "0").attr("aria-haspopup", "dialog").element();
         HTMLElement card = Card.card().css("pf-m-compact").style("cursor", "pointer")
+                .style("min-height", "16rem")
                 .style("--pf-v6-c-card--BorderRadius", "var(--pf-t--global--border--radius--small)")
                 .addTitle(cardTitle().style("border-block-end", "1px solid var(" + GRID + ")").add(title))
                 .addBody(cardBody().style("padding-block-start", "0.5rem").add(visual(primary, selected, series, meters, false)))
@@ -146,8 +147,15 @@ final class ObservabilityMeters {
         HTMLElement view = div().style("min-width", "0").style("font-size", "0.875rem").element();
         Distribution distribution = buckets(selected, series);
         if (distribution != null) {
+            if (expanded && selected.size() > 1) {
+                for (MetricSeries item : selected) {
+                    view.appendChild(element("h4", label(item)));
+                    view.appendChild(visual(item, List.of(item), series, meters, true));
+                }
+                return view;
+            }
             view.appendChild(histogram(distribution, expanded));
-            if (expanded && selected.size() == 1) {
+            if (expanded) {
                 List<ModelNode> samples = series.get(key);
                 List<String> summary = new ArrayList<>();
                 for (double rank : percentileRanks(samples)) {
@@ -438,13 +446,13 @@ final class ObservabilityMeters {
             graph.appendChild(gauge(lastValue(plotted.get(0).readings()), dial, unit));
         }
         int width = dial == null ? 420 : 300;
-        HTMLCanvasElement canvas = canvas(expanded ? width + 180 : width, 192, name + " · " + caption);
+        HTMLCanvasElement canvas = canvas(expanded ? width + 180 : width, expanded ? 192 : 240, name + " · " + caption);
         HTMLElement chart = div().style("flex", "1 1 0").style("min-width", "0").style("position", "relative").element();
         chart.appendChild(canvas);
         CanvasRenderingContext2D context = Js.cast(canvas.getContext("2d"));
         if (context != null) {
             double maximum = high == low ? high + 1 : high;
-            int left = drawTrend(context, canvas.width, plotted, first, last, low, maximum, step, unit);
+            int left = drawTrend(context, canvas.width, canvas.height, plotted, first, last, low, maximum, step, unit);
             if (expanded) {
                 axisTooltip(chart, canvas, plotted, first, last, left, unit);
             }
@@ -454,10 +462,10 @@ final class ObservabilityMeters {
     }
 
     /** Draws the labeled time axes, including sparse points and dashed maxima. */
-    private static int drawTrend(CanvasRenderingContext2D context, int width, List<Line> plotted,
+    private static int drawTrend(CanvasRenderingContext2D context, int width, int height, List<Line> plotted,
             long first, long last, double low, double high, boolean step, String unit) {
         int top = 12;
-        int bottom = 157;
+        int bottom = height - 35;
         int right = width - 15;
         context.font = "18px sans-serif";
         double labelWidth = Math.max(context.measureText(format(high, unit)).width, context.measureText(format(low, unit)).width);
@@ -488,7 +496,7 @@ final class ObservabilityMeters {
             context.moveTo(x, bottom);
             context.lineTo(x, bottom + 5);
             context.textAlign = tick == 0 ? "left" : tick == intervals ? "right" : "center";
-            context.fillText(clockTime(first + Math.round(elapsed * fraction), includeSeconds), x, 182);
+            context.fillText(clockTime(first + Math.round(elapsed * fraction), includeSeconds), x, height - 10);
         }
         context.stroke();
         context.lineWidth = 2.5;
@@ -687,7 +695,7 @@ final class ObservabilityMeters {
                     .add(element("span", observabilityMsg().recordingsPerBucket()))
                     .add(element("strong", total > 0 ? observabilityMsg().recorded(total) : "")).element());
         }
-        HTMLElement graph = div().style("max-height", expanded ? "50vh" : "10.5rem").style("overflow", "auto")
+        HTMLElement graph = div().style("max-height", expanded ? "50vh" : "13rem").style("overflow", "auto")
                 .style("padding-block-start", "0.25rem").style("font-size", "0.75rem")
                 .style("color", "var(" + AXIS_LABEL + ")").element();
         HTMLElement rows = div().attr("role", "list").element();
@@ -752,6 +760,7 @@ final class ObservabilityMeters {
 
     /** Formats chart values consistently across the axes, hover readings, dials and captions. */
     private static String format(double value, String unit) {
+        unit = displayUnit(unit);
         return switch (unit) {
             case RATIO -> number(value * 100) + "%";
             case "s", "second", "seconds" -> duration(value);
@@ -826,7 +835,10 @@ final class ObservabilityMeters {
 
     /** Uses the same color in the plot, legend and tooltip. */
     private static String color(int index) {
-        return index == 0 ? css(BRAND, COLORS.get(0)) : COLORS.get(index % COLORS.size());
+        if (index == 0) {
+            return css(BRAND, COLORS.get(0));
+        }
+        return index < COLORS.size() ? COLORS.get(index) : "hsl(" + (index * 137 % 360) + ", 65%, 40%)";
     }
 
     /** Reads the active PatternFly color for charts drawn on canvas. */

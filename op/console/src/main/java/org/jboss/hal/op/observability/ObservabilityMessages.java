@@ -103,10 +103,6 @@ public interface ObservabilityMessages {
     @Message("{count} samples dropped")
     String dropped(long count);
 
-    /** Explains the metric card display limit. */
-    @Message("Showing {count} meters. Filter by name to narrow the results.")
-    String metricLimit(int count);
-
     /** Caption of a time series with its latest reading. */
     @Message("Current value")
     String currentValue();
